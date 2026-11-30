@@ -90,8 +90,9 @@ function aviso(t, c) { $("aviso").className = "res " + (c || ""); $("aviso").tex
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 /* El código del docente se comparte con Asistencia y Notas (pb_token). La clave de secretaría se guarda aparte. */
-function leer(k) { try { var s = localStorage.getItem(k) || ""; try { s = JSON.parse(s); } catch (e) {} return String(s || ""); } catch (e) { return ""; } }
-function guardar(k, v) { try { if (v) { localStorage.setItem(k, JSON.stringify(v)); } else { localStorage.removeItem(k); } } catch (e) {} }
+function caja(k) { return k === "pb_av" ? sessionStorage : localStorage; } /* la clave de secretaría no queda guardada */
+function leer(k) { try { var s = caja(k).getItem(k) || ""; try { s = JSON.parse(s); } catch (e) {} return String(s || ""); } catch (e) { return ""; } }
+function guardar(k, v) { try { if (v) { caja(k).setItem(k, JSON.stringify(v)); } else { caja(k).removeItem(k); } } catch (e) {} }
 
 function api(accion, datos) {
   var body = JSON.stringify(Object.assign({ accion: accion, cod: COD }, datos || {}));
