@@ -136,7 +136,7 @@ a{color:var(--azul2)}
       <div id="justif-form" class="oculto">
         <label class="muted" for="justif-dia">¿Qué día faltaste?</label>
         <select id="justif-dia" style="width:100%;font-size:17px;padding:12px;border:1.5px solid var(--borde);border-radius:12px;background:var(--carta);color:var(--texto);margin:6px 0;font-family:inherit"></select>
-        <p class="muted" style="margin:4px 0 0">Se abre tu mail con todo escrito: solo adjuntá la foto del certificado y enviá.</p>
+        <p class="muted" style="margin:4px 0 0">Se abre tu mail con todo escrito: adjuntá una <b>foto o PDF</b> del certificado y enviá. No sirven audios, videos ni otros archivos.</p>
         <button class="btn" id="justif-mail"><span data-ico="mail"></span>Abrir mi mail</button>
         <button class="btn sec" id="justif-cancelar">Cancelar</button>
       </div>
@@ -329,7 +329,13 @@ function pintar() {
         '<div class="fila"><span>Presentes</span><strong>' + esc(t.presentes) + "</strong></div>" +
         (t.justificadas ? '<div class="fila"><span>Faltas justificadas</span><strong>' + esc(t.justificadas) + "</strong></div>" : "") +
         '<div class="fila"><span>Faltas</span><strong>' + esc(t.faltas) + "</strong></div>" +
-        (t.obligatoria ? '<div class="fila"><span>Te quedan</span><strong>' + esc(Math.max(t.quedan, 0)) + "</strong></div>" : "") + "</div>";
+        (t.obligatoria ? '<div class="fila"><span>Te quedan</span><strong>' + esc(Math.max(t.quedan, 0)) + "</strong></div>" : "") +
+        /* Cada falta con su fecha y el estado del certificado */
+        ((t.detalle || []).length ? '<h3 style="margin:16px 0 4px;font-size:15px">Tus faltas</h3>' + t.detalle.map(function (f) {
+          var cls = f.estado === "Justificada" ? "est-ok" : (f.estado === "Certificado en revisión" ? "est-warn" : (f.estado === "Certificado no válido" ? "est-err" : ""));
+          var txt = f.estado === "Justificada" ? "Justificada por certificado" + (f.pedido ? " del " + diaLindo(f.pedido) : "") : f.estado;
+          return '<div class="fila"><span>' + esc(diaLindo(f.fecha)) + '</span><span class="chip ' + cls + '" style="margin:0;align-self:center;white-space:normal;text-align:right">' + esc(txt) + "</span></div>";
+        }).join("") : "") + "</div>";
     }).join("");
     /* ¿Cómo se calcula? */
     var filasC = ob.map(function (t) {
@@ -474,7 +480,7 @@ $("justif-mail").onclick = function () {
   if (!JU || !D) { return; }
   var v = $("justif-dia").value.split("|"), a = D.alumno;
   var asunto = JU.asunto + " · Legajo " + a.legajo + " · Comisión " + a.com + " · " + diaLindo(v[0]) + " · " + v[1];
-  var cuerpo = "Adjunto el certificado de la falta del " + diaLindo(v[0]) + " (" + v[1] + ").\n\nNombre: " + a.apellido + ", " + a.nombre + "\nLegajo: " + a.legajo + "\nComisión: " + a.com + "\n\n(No cambies el asunto del mail: así la app lo carga sola.)";
+  var cuerpo = "Adjunto el certificado de la falta del " + diaLindo(v[0]) + " (" + v[1] + ").\n\nNombre: " + a.apellido + ", " + a.nombre + "\nLegajo: " + a.legajo + "\nComisión: " + a.com + "\n\nAdjuntá una foto o un PDF del certificado (no sirven audios ni otros archivos).\n(No cambies el asunto del mail: así la app lo carga sola.)";
   location.href = "mailto:" + JU.mail + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo);
   $("justif-form").classList.add("oculto"); $("justif-abrir").classList.remove("oculto");
   $("justif-msg").innerHTML = '<div class="msg ok">Cuando lo mandes, en unos minutos aparece acá abajo como «En revisión».</div>';
