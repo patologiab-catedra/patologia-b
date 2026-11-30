@@ -469,11 +469,20 @@ function pintarJustif() {
   $("justif-abrir").disabled = !JU.ausencias.length;
   $("justif-abrir").textContent = JU.ausencias.length ? "Mandar certificado" : "No tenés faltas para justificar";
   var est = { "En revisión": "est-warn", "Autorizada": "est-ok", "No autorizada": "est-err" };
-  $("justif-pedidos").innerHTML = JU.pedidos.length ? '<h3>Tus certificados</h3>' + JU.pedidos.map(function (p) {
+  /* Certificados enviados desde este celular que todavía no llegaron al sistema */
+  var ya = {}; JU.pedidos.forEach(function (p) { if (p.estado !== "No autorizada") { ya[p.fecha + "|" + p.tipo] = 1; } });
+  var env = enviadosJustif().filter(function (x) { return !ya[x.k]; });
+  guardarEnviados(env);
+  var lista = env.map(function (x) { var v = x.k.split("|"); return { fecha: v[0], tipo: v[1], estado: "Enviado" }; }).concat(JU.pedidos);
+  $("justif-pedidos").innerHTML = lista.length ? '<h3>Tus certificados</h3>' + (env.length ? '<p class="muted" style="margin:0 0 8px">«Enviado» quiere decir que abriste el mail. Cuando llega a la cátedra pasa a «En revisión» y te llega un mail de confirmación. Si en 20 minutos sigue igual, fijate en tu carpeta de Enviados que el mail haya salido.</p>' : "") + lista.map(function (p) {
     return '<div class="fila"><span>' + esc(diaLindo(p.fecha)) + " · " + esc(p.tipo) + (p.obs && p.estado === "No autorizada" ? '<br><span class="muted">' + esc(p.obs) + "</span>" : "") +
       '</span><span class="chip ' + (est[p.estado] || "") + '" style="margin:0;align-self:center;white-space:nowrap">' + esc(p.estado) + "</span></div>";
   }).join("") : "";
 }
+function enviadosJustif() {
+  try { var h = Date.now(); return JSON.parse(localStorage.getItem("justifEnviados") || "[]").filter(function (x) { return h - x.t < 3 * 864e5; }); } catch (e) { return []; }
+}
+function guardarEnviados(l) { try { localStorage.setItem("justifEnviados", JSON.stringify(l)); } catch (e) {} }
 $("justif-abrir").onclick = function () { $("justif-form").classList.remove("oculto"); $("justif-abrir").classList.add("oculto"); };
 $("justif-cancelar").onclick = function () { $("justif-form").classList.add("oculto"); $("justif-abrir").classList.remove("oculto"); };
 $("justif-mail").onclick = function () {
@@ -483,7 +492,10 @@ $("justif-mail").onclick = function () {
   var cuerpo = "Adjunto el certificado de la falta del " + diaLindo(v[0]) + " (" + v[1] + ").\n\nNombre: " + a.apellido + ", " + a.nombre + "\nLegajo: " + a.legajo + "\nComisión: " + a.com + "\n\nAdjuntá una foto o un PDF del certificado (no sirven audios ni otros archivos).\n(No cambies el asunto del mail: así la app lo carga sola.)";
   location.href = "mailto:" + JU.mail + "?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo);
   $("justif-form").classList.add("oculto"); $("justif-abrir").classList.remove("oculto");
-  $("justif-msg").innerHTML = '<div class="msg ok">Cuando lo mandes, en unos minutos aparece acá abajo como «En revisión».</div>';
+  var k = v[0] + "|" + v[1], l = enviadosJustif().filter(function (x) { return x.k !== k; });
+  l.push({ k: k, t: Date.now() }); guardarEnviados(l);
+  pintarJustif();
+  $("justif-msg").innerHTML = '<div class="msg ok"><b>Certificado enviado.</b> Acordate de adjuntar la foto o el PDF y tocar Enviar en tu correo. En unos minutos pasa a «En revisión» y te llega un mail de confirmación.</div>';
 };
 document.addEventListener("click", function (e) { var b = e.target.closest('[data-ir="asis"]'); if (b) { cargarJustif(); } });
 
