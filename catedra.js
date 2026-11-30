@@ -132,3 +132,37 @@ function campana(barra, avisos) {
     }
   }
 }
+
+/* ---------- Seguridad de las claves ----------
+   1) Los campos de código y clave muestran puntos mientras se escribe (con un botón para verlos).
+   2) La clave de la secretaría (pb_av) NO queda guardada en el celular: dura mientras la pestaña esté abierta
+      y se cierra sola a los 20 minutos sin usar la página. */
+(function () {
+  function ocultar(inp) {
+    if (!inp || inp.getAttribute("data-oculta")) { return; }
+    inp.setAttribute("data-oculta", "1");
+    inp.type = "password"; inp.setAttribute("autocomplete", "off");
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = "Mostrar";
+    b.setAttribute("aria-label", "Mostrar u ocultar el código");
+    b.style.cssText = "background:none;border:0;color:var(--primario,#8528dd);font:inherit;font-size:14px;font-weight:600;padding:6px 0;cursor:pointer;display:block";
+    b.onclick = function () { var ver = inp.type === "password"; inp.type = ver ? "text" : "password"; b.textContent = ver ? "Ocultar" : "Mostrar"; };
+    inp.insertAdjacentElement("afterend", b);
+  }
+  ["cod", "tok"].forEach(function (id) { ocultar(document.getElementById(id)); });
+
+  try {
+    var vieja = localStorage.getItem("pb_av");
+    if (vieja) { sessionStorage.setItem("pb_av", vieja); localStorage.removeItem("pb_av"); }
+  } catch (e) {}
+  var MIN = 20, ultimo = Date.now();
+  ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function () { ultimo = Date.now(); }, { passive: true }); });
+  setInterval(function () {
+    var hay = ""; try { hay = sessionStorage.getItem("pb_av") || ""; } catch (e) {}
+    if (hay && Date.now() - ultimo > MIN * 60000) {
+      try { sessionStorage.removeItem("pb_av"); } catch (e) {}
+      alert("Por seguridad se cerró la sesión de la secretaría después de " + MIN + " minutos sin uso. Volvé a escribir la clave.");
+      location.reload();
+    }
+  }, 30000);
+})();
