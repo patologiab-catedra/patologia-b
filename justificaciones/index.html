@@ -49,7 +49,7 @@ h2{font-size:18px;margin:20px 0 6px;color:var(--primario)}
 var COD = "";
 function $(i) { return document.getElementById(i); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-function leer(k) { try { var s = localStorage.getItem(k) || ""; try { s = JSON.parse(s); } catch (e) {} return String(s || ""); } catch (e) { return ""; } }
+function leer(k) { try { var s = sessionStorage.getItem(k) || ""; try { s = JSON.parse(s); } catch (e) {} return String(s || ""); } catch (e) { return ""; } }
 function est(t, c) { $("est").textContent = t; $("est").className = "res " + (c || ""); }
 function api(accion, d) {
   return fetch(URL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ accion: accion, cod: COD }, d || {})) })
@@ -60,12 +60,13 @@ function api(accion, d) {
 function cargar() {
   est("Cargando...", "warn");
   api("n_jus_lista").then(function (r) {
-    try { localStorage.setItem("pb_av", JSON.stringify(COD)); } catch (e) {}
+    try { sessionStorage.setItem("pb_av", JSON.stringify(COD)); } catch (e) {}
     $("login").classList.add("oculto"); $("pan").classList.remove("oculto");
     est(r.pendientes.length ? "Tenés " + r.pendientes.length + (r.pendientes.length === 1 ? " justificación" : " justificaciones") + " para revisar." : "No hay justificaciones pendientes.", r.pendientes.length ? "" : "ok");
     $("pend").innerHTML = r.pendientes.length ? r.pendientes.map(function (j) {
       return '<div class="card" data-id="' + esc(j.id) + '"><b>' + esc(j.alumno) + "</b> · Legajo " + esc(j.legajo) + " · Com. " + esc(j.com) +
         "<br>Falta del <b>" + esc(j.fecha) + "</b> (" + esc(j.tipo) + ")" + (j.link ? ' · <a href="' + esc(j.link) + '" target="_blank" rel="noopener">Ver certificado</a>' : "") +
+        (j.otraDireccion ? '<div style="background:#fdeeba;border-radius:8px;padding:8px 10px;margin-top:8px"><b>Atención:</b> el mail vino de ' + esc(j.otraDireccion) + ', que no es la dirección registrada del alumno. Revisá que el certificado sea suyo.</div>' : "") +
         '<div class="acc"><button class="si" data-a="ok">Autorizar</button><button class="no" data-a="no">No autorizar</button></div></div>';
     }).join("") : '<div class="card muted">Nada pendiente.</div>';
     var col = { "Autorizada": "background:#c9f2d3;color:#1f7a4a", "No autorizada": "background:#fbd0d0;color:#a3262d" };
@@ -86,7 +87,7 @@ $("pend").onclick = function (ev) {
   api("n_jus_decidir", { id: id, a: a, motivo: motivo }).then(cargar).catch(function (er) { b.disabled = false; est(er.message, "err"); });
 };
 $("entrar").onclick = function () { COD = $("cod").value.trim().toUpperCase(); if (COD) { cargar(); } };
-$("salir").onclick = function () { COD = ""; try { localStorage.removeItem("pb_av"); } catch (e) {} $("pan").classList.add("oculto"); $("login").classList.remove("oculto"); est("Escribí la clave de la secretaría."); };
+$("salir").onclick = function () { COD = ""; try { sessionStorage.removeItem("pb_av"); } catch (e) {} $("pan").classList.add("oculto"); $("login").classList.remove("oculto"); est("Escribí la clave de la secretaría."); };
 COD = leer("pb_av");
 if (COD) { cargar(); } else { est("Escribí la clave de la secretaría."); $("login").classList.remove("oculto"); }
 </script>
