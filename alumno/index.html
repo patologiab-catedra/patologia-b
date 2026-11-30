@@ -150,6 +150,25 @@ a{color:var(--azul2)}
   <section id="v-notas" class="oculto">
     <h2>Notas de parciales</h2>
     <div id="notas-cont"></div>
+    <!-- Pedir constancia de que rindió un parcial (le llega a la cátedra por mail) -->
+    <div class="card" id="const-card">
+      <h3 style="margin-top:0">Constancia de examen</h3>
+      <p class="muted" style="margin-top:0">Si necesitás un certificado de que rendiste un parcial (por ejemplo, para tu trabajo), pedilo acá. La cátedra te lo manda por mail.</p>
+      <div id="const-form">
+        <label class="muted" for="const-sel">¿De qué parcial?</label>
+        <select id="const-sel" style="display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;font-size:16px;border-radius:10px;border:1.5px solid var(--borde);background:var(--carta);color:var(--texto)"></select>
+        <div style="display:flex;gap:10px">
+          <label class="muted" style="flex:3">Día en que rendiste
+            <input id="const-dia" type="date" style="display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:11px;font-size:16px;border-radius:10px;border:1.5px solid var(--borde);background:var(--carta);color:var(--texto)"></label>
+          <label class="muted" style="flex:2">Hora
+            <input id="const-hora" type="time" style="display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:11px;font-size:16px;border-radius:10px;border:1.5px solid var(--borde);background:var(--carta);color:var(--texto)"></label>
+        </div>
+        <label class="muted" for="const-para">¿Para presentar dónde? (opcional)</label>
+        <input id="const-para" maxlength="80" placeholder="Por ejemplo: en mi trabajo" style="display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:12px;font-size:16px;border-radius:10px;border:1.5px solid var(--borde);background:var(--carta);color:var(--texto)">
+        <button class="btn" id="const-pedir" type="button">Pedir constancia</button>
+      </div>
+      <div id="const-msg"></div>
+    </div>
   </section>
 
   <!-- ===== Novedades ===== -->
@@ -389,6 +408,7 @@ function pintar() {
 
   /* notas */
   $("notas-cont").innerHTML = tablaNotas(D.notas);
+  pintarConstancia(D.notas);
 
   /* novedades */
   var ig = (D.config && D.config.INSTAGRAM) || CATEDRA.INSTAGRAM;
@@ -431,6 +451,31 @@ function promocion(g) {
   if (ok === 3) { return '<div class="card" style="border-color:var(--primario)"><div class="muted tit-ico">' + icono("estrella") + 'Promoción</div><div style="font-weight:700;font-size:20px;color:var(--primario);margin-top:2px">¡Promocionás!</div><div class="muted" style="margin-top:4px">Sacaste 7 o más en la 1.ª fecha de los 3 parciales.</div></div>'; }
   return '<div class="card" style="border-color:var(--primario);background:var(--v-50)"><div class="muted tit-ico">' + icono("estrella") + 'Promoción</div><div style="font-weight:700;font-size:18px;color:var(--primario);margin-top:2px">En vías de promoción</div><div class="muted" style="margin-top:4px">Vas ' + ok + ' de 3: seguí con 7 o más en la 1.ª fecha ' + (3 - ok === 1 ? "del parcial que falta" : "de los parciales que faltan") + '.</div></div>';
 }
+/* Constancia de examen: solo de los parciales que ya rindió (nota confirmada) */
+function pintarConstancia(n) {
+  var ops = [];
+  for (var k in (n || {})) {
+    var m = norm(k).match(/^p\s*(\d)\s*f\s*(\d)/);
+    if (m && String(n[k]).trim() !== "") { ops.push({ v: m[1] + "|" + m[2], t: m[1] + ".º parcial · " + m[2] + ".ª fecha" }); }
+  }
+  ops.sort(function (a, b) { return a.v < b.v ? -1 : 1; });
+  $("const-sel").innerHTML = ops.map(function (o) { return '<option value="' + o.v + '">' + esc(o.t) + "</option>"; }).join("");
+  $("const-form").classList.toggle("oculto", !ops.length);
+  if (!ops.length) { $("const-msg").innerHTML = '<div class="msg warn" style="margin-bottom:0">Cuando tengas la nota de un parcial cargada, vas a poder pedir la constancia desde acá.</div>'; }
+}
+$("const-pedir").onclick = function () {
+  var v = $("const-sel").value.split("|"), b = $("const-pedir");
+  if (!v[0]) { return; }
+  var dia = $("const-dia").value, hora = $("const-hora").value;
+  if (!dia || !hora) { $("const-msg").innerHTML = '<div class="msg warn" style="margin-bottom:0">Completá el día y la hora en que rendiste el parcial.</div>'; return; }
+  b.disabled = true; b.textContent = "Enviando...";
+  api("alu_constancia", { parcial: v[0], fecha: v[1], dia: dia, hora: hora, para: $("const-para").value.trim() }).then(function () {
+    $("const-para").value = ""; $("const-dia").value = ""; $("const-hora").value = "";
+    $("const-msg").innerHTML = '<div class="msg ok" style="margin-bottom:0"><b>Pedido enviado.</b> La cátedra te va a mandar la constancia a tu mail.</div>';
+  }).catch(function (er) {
+    $("const-msg").innerHTML = '<div class="msg warn" style="margin-bottom:0">' + esc(er.srv ? er.message : "Necesitás señal para pedir la constancia.") + "</div>";
+  }).then(function () { b.disabled = false; b.textContent = "Pedir constancia"; });
+};
 function tablaNotas(n) {
   if (!n) { return '<div class="card muted">Todavía no hay notas cargadas.</div>'; }
   var g = {}, cond = null, hay = false;
