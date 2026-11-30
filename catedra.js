@@ -141,15 +141,26 @@ function campana(barra, avisos) {
   function ocultar(inp) {
     if (!inp || inp.getAttribute("data-oculta")) { return; }
     inp.setAttribute("data-oculta", "1");
-    inp.type = "password"; inp.setAttribute("autocomplete", "off");
+    inp.type = "password"; if (!inp.getAttribute("autocomplete")) { inp.setAttribute("autocomplete", "off"); }
+    /* Ojito adentro del campo: tocándolo se ve lo que se escribió */
+    var ojo = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var tapado = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.1 9.1 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+    var caja = document.createElement("span");
+    caja.style.cssText = "position:relative;display:block";
+    inp.parentNode.insertBefore(caja, inp); caja.appendChild(inp);
+    inp.style.paddingRight = "48px";
     var b = document.createElement("button");
-    b.type = "button"; b.textContent = "Mostrar";
-    b.setAttribute("aria-label", "Mostrar u ocultar el código");
-    b.style.cssText = "background:none;border:0;color:var(--primario,#8528dd);font:inherit;font-size:14px;font-weight:600;padding:6px 0;cursor:pointer;display:block";
-    b.onclick = function () { var ver = inp.type === "password"; inp.type = ver ? "text" : "password"; b.textContent = ver ? "Ocultar" : "Mostrar"; };
-    inp.insertAdjacentElement("afterend", b);
+    b.type = "button"; b.innerHTML = ojo;
+    b.setAttribute("aria-label", "Ver lo que escribiste"); b.title = "Ver lo que escribiste";
+    b.style.cssText = "position:absolute;right:6px;top:50%;transform:translateY(-50%);margin-top:3px;background:none;border:0;color:var(--texto-2,#6a6470);padding:8px;cursor:pointer;display:flex;line-height:0";
+    b.onclick = function () {
+      var ver = inp.type === "password"; inp.type = ver ? "text" : "password";
+      b.innerHTML = ver ? tapado : ojo; b.setAttribute("aria-label", ver ? "Ocultar lo que escribiste" : "Ver lo que escribiste"); b.title = b.getAttribute("aria-label");
+      inp.focus();
+    };
+    caja.appendChild(b);
   }
-  ["cod", "tok"].forEach(function (id) { ocultar(document.getElementById(id)); });
+  ["cod", "tok", "clave-act", "clave-n1", "clave-n2"].forEach(function (id) { ocultar(document.getElementById(id)); });
 
   try {
     var vieja = localStorage.getItem("pb_av");
