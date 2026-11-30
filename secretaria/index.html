@@ -57,6 +57,15 @@ h2{font-size:18px;margin:18px 0 6px;color:var(--primario)}
   <div id="login" class="login oculto">
     <label>Clave de la secretaría <input id="cod" autocomplete="off" spellcheck="false"></label>
     <p><button class="btn" id="entrar">Entrar</button></p>
+    <p><a href="#" id="olvide">¿Olvidaste la clave?</a></p>
+  </div>
+  <div id="clave" class="login oculto">
+    <h2 id="clave-tit" style="margin-top:0">Elegí una clave nueva</h2>
+    <label id="clave-act-l">Clave actual <input id="clave-act" type="password" autocomplete="current-password"></label>
+    <label>Clave nueva <input id="clave-n1" type="password" autocomplete="new-password"></label>
+    <label>Repetila <input id="clave-n2" type="password" autocomplete="new-password"></label>
+    <p class="nota">Al menos 10 caracteres, con letras y números. Mayúsculas o minúsculas da igual.</p>
+    <p><button class="btn" id="clave-ok">Guardar la clave nueva</button> <button class="btn sec" id="clave-no">Cancelar</button></p>
   </div>
   <div id="pan" class="oculto">
     <div class="tabs" id="tabs">
@@ -79,7 +88,7 @@ h2{font-size:18px;margin:18px 0 6px;color:var(--primario)}
       <p class="nota">Cada parcial tiene hasta 4 fechas. Aprueba con 4 o más; promociona con 7 o más en la 1.ª fecha de los 3 parciales. Las notas en <span class="sinconf">gris e itálica</span> todavía no fueron confirmadas por el docente (el alumno no las ve).</p></div>
     <div id="v-jus" class="oculto"><h2>Para revisar</h2><div id="pend"></div><h2>Resueltas hace poco</h2><div id="rec"></div></div>
     <div id="v-avisos" class="oculto"><div class="card">Los avisos se publican desde su propia página, con la misma clave.<p><a class="btn" style="display:inline-block;text-decoration:none" href="../avisos/" target="_blank" rel="noopener">Abrir Avisos</a></p></div></div>
-    <p><button class="btn sec" id="salir">Salir</button></p>
+    <p><button class="btn sec" id="cambiar">Cambiar clave</button> <button class="btn sec" id="salir">Salir</button></p>
   </div>
 </div>
 <script src="../config.js"></script>
@@ -288,8 +297,46 @@ $("recargar").onclick = function () { cargar(); };
 $("entrar").onclick = function () { COD = $("cod").value.trim().toUpperCase(); if (COD) { cargar(); } };
 $("cod").addEventListener("keydown", function (e) { if (e.key === "Enter") { $("entrar").click(); } });
 $("salir").onclick = function () { salir(); };
-COD = leer("pb_av");
-if (COD) { cargar(); } else { est("Escribí la clave de la secretaría."); $("login").classList.remove("oculto"); }
+/* ---------- Clave: olvidé / restablecer con el link del mail / cambiar ---------- */
+var RESET = (location.search.match(/[?&]reset=([0-9a-f]+)/i) || [])[1] || "";
+function verClave(conActual) {
+  ["login", "pan"].forEach(function (i) { $(i).classList.add("oculto"); });
+  $("clave").classList.remove("oculto");
+  $("clave-act-l").classList.toggle("oculto", !conActual);
+  $("clave-tit").textContent = conActual ? "Cambiar la clave" : "Elegí una clave nueva";
+  ["clave-act", "clave-n1", "clave-n2"].forEach(function (i) { $(i).value = ""; });
+}
+function cerrarClave() { $("clave").classList.add("oculto"); if (D && COD) { $("pan").classList.remove("oculto"); est(""); } else { $("login").classList.remove("oculto"); } }
+$("olvide").onclick = function (e) {
+  e.preventDefault();
+  est("Mandando el link...", "warn");
+  api("n_sec_olvide").then(function () { est("Listo: mandamos un link a la casilla de mail de la cátedra para elegir una clave nueva. Vence en 30 minutos (si no está en Recibidos, fijate en Spam).", "ok"); })
+    .catch(function (er) { est(er.message, "err"); });
+};
+$("cambiar").onclick = function () { verClave(true); est(""); };
+$("clave-no").onclick = function () { if (RESET) { RESET = ""; history.replaceState(null, "", location.pathname); } cerrarClave(); };
+$("clave-ok").onclick = function () {
+  var n1 = $("clave-n1").value.trim(), n2 = $("clave-n2").value.trim();
+  if (n1.toUpperCase() !== n2.toUpperCase()) { est("Las dos claves nuevas no son iguales.", "err"); return; }
+  if (n1.length < 10 || !/[a-z]/i.test(n1) || !/[0-9]/.test(n1)) { est("La clave nueva tiene que tener al menos 10 caracteres, con letras y números.", "err"); return; }
+  var b = $("clave-ok"); b.disabled = true;
+  var p = RESET ? api("n_sec_reset", { tok: RESET, nueva: n1 })
+    : (function () { var c = COD; COD = $("clave-act").value.trim().toUpperCase(); return api("n_sec_cambiar", { nueva: n1 }).finally(function () { COD = c; }); })();
+  p.then(function () {
+    b.disabled = false;
+    if (RESET) { RESET = ""; history.replaceState(null, "", location.pathname); }
+    COD = n1.toUpperCase(); try { sessionStorage.setItem("pb_av", JSON.stringify(COD)); } catch (e) {}
+    $("clave").classList.add("oculto");
+    est("Clave cambiada. Ya entraste con la nueva.", "ok");
+    cargar(true);
+  }).catch(function (er) { b.disabled = false; est(er.message, "err"); });
+};
+
+if (RESET) { verClave(false); est("Elegí la clave nueva para la secretaría.", ""); }
+else {
+  COD = leer("pb_av");
+  if (COD) { cargar(); } else { est("Escribí la clave de la secretaría."); $("login").classList.remove("oculto"); }
+}
 </script>
 </body>
 </html>
