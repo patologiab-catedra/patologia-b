@@ -88,6 +88,11 @@ h2{font-size:18px;margin:18px 0 6px;color:var(--primario)}
       <p class="nota">Cada parcial tiene hasta 4 fechas. Aprueba con 4 o más; promociona con 7 o más en la 1.ª fecha de los 3 parciales. Las notas en <span class="sinconf">gris e itálica</span> todavía no fueron confirmadas por el docente (el alumno no las ve).</p></div>
     <div id="v-jus" class="oculto"><h2>Para revisar</h2><div id="pend"></div><h2>Resueltas hace poco</h2><div id="rec"></div></div>
     <div id="v-avisos" class="oculto"><div class="card">Los avisos se publican desde su propia página, con la misma clave.<p><a class="btn" style="display:inline-block;text-decoration:none" href="../avisos/" target="_blank" rel="noopener">Abrir Avisos</a></p></div></div>
+    <div class="card" style="max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px">
+      <div style="flex:1;min-width:260px"><b>Copias de seguridad</b><br><span class="nota" id="copia-info" style="margin:0">Todos los días a la madrugada se guarda una copia completa de la planilla (quedan las últimas 30).</span></div>
+      <a id="copias-ver" class="btn sec oculto" style="text-decoration:none" target="_blank" rel="noopener">Ver las copias</a>
+      <button class="btn" id="copia">Hacer copia ahora</button>
+    </div>
     <p><button class="btn sec" id="cambiar">Cambiar clave</button> <button class="btn sec" id="salir">Salir</button></p>
   </div>
 </div>
@@ -275,6 +280,7 @@ function cargar(callado) {
     var v = $("com").value;
     $("com").innerHTML = '<option value="">Todas las comisiones</option>' + Object.keys(coms).sort(function (a, b) { return a - b; }).map(function (c) { return '<option value="' + esc(c) + '"' + (c === v ? " selected" : "") + ">Comisión " + esc(c) + "</option>"; }).join("");
     $("hora").textContent = "Datos al " + r.hora;
+    pintarCopias(r.copias);
     $("login").classList.add("oculto"); $("pan").classList.remove("oculto");
     est(""); opcionesSit(); pintar(); tocar();
     if (!callado) { cargarJus().catch(function () {}); }
@@ -297,6 +303,19 @@ $("recargar").onclick = function () { cargar(); };
 $("entrar").onclick = function () { COD = $("cod").value.trim().toUpperCase(); if (COD) { cargar(); } };
 $("cod").addEventListener("keydown", function (e) { if (e.key === "Enter") { $("entrar").click(); } });
 $("salir").onclick = function () { salir(); };
+/* ---------- Copias de seguridad ---------- */
+function pintarCopias(c) {
+  c = c || {};
+  if (c.carpeta) { $("copias-ver").href = c.carpeta; $("copias-ver").classList.remove("oculto"); }
+  $("copia-info").textContent = "Todos los días a la madrugada se guarda una copia completa de la planilla (quedan las últimas 30)." + (c.ultima ? " Última copia: " + c.ultima + "." : "");
+}
+$("copia").onclick = function () {
+  var b = $("copia"); b.disabled = true; b.textContent = "Copiando...";
+  api("n_sec_copia").then(function (r) { pintarCopias(r.copias); est("Listo: se guardó una copia completa de la planilla en la carpeta de copias de Drive.", "ok"); })
+    .catch(function (er) { est(er.message, "err"); })
+    .then(function () { b.disabled = false; b.textContent = "Hacer copia ahora"; });
+};
+
 /* ---------- Clave: olvidé / restablecer con el link del mail / cambiar ---------- */
 var RESET = (location.search.match(/[?&]reset=([0-9a-f]+)/i) || [])[1] || "";
 function verClave(conActual) {
