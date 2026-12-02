@@ -149,19 +149,18 @@ $("penv").onclick = function () {
 /* ---- pantalla ---- */
 function pintar(r) {
   ROL = r.rol;
-  var cat = r.rol === "secretaria" && !r.maestro && r.catedra ? r.catedra : "";
-  $("quienNom").textContent = r.rol === "secretaria" ? (cat ? "Secretaría · Cátedra " + cat : "Secretaría") : r.nombre + " (docente)";
+  $("quienNom").textContent = r.rol === "secretaria" ? "Secretaría" : r.nombre + " (docente)";
   $("quien").className = "quien" + (r.rol === "secretaria" ? " sec" : "");
   mostrar("login", false); mostrar("pan", true); aviso("");
   if (ROL === "secretaria") {
-    est(cat ? "Secretaría de la cátedra " + cat + ": podés mandar avisos a todas tus comisiones o a una sola." : "Secretaría: podés mandar avisos a todas las comisiones o a una sola.");
+    est("Secretaría: podés mandar avisos a todas las comisiones o a una sola.");
     $("pub").disabled = false;
   }
   mostrar("paraTodas", false); mostrar("com", true);
   var sel = $("com"), prev = sel.value; sel.innerHTML = "";
   if (ROL === "secretaria") {
-    var t = document.createElement("option"); t.value = "todas"; t.textContent = cat ? "Todas las comisiones de la cátedra " + cat : "Todas las comisiones"; sel.appendChild(t);
-    var d = document.createElement("option"); d.value = "docentes"; d.textContent = (cat ? "Docentes de la cátedra " + cat : "Docentes") + " (los alumnos no lo ven)"; sel.appendChild(d);
+    var t = document.createElement("option"); t.value = "todas"; t.textContent = "Todas las comisiones"; sel.appendChild(t);
+    var d = document.createElement("option"); d.value = "docentes"; d.textContent = "Docentes (los alumnos no lo ven)"; sel.appendChild(d);
   }
   r.comisiones.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = "Comisión " + n; sel.appendChild(o); });
   if (prev && [].some.call(sel.options, function (o) { return o.value === prev; })) { sel.value = prev; }
@@ -182,7 +181,7 @@ function lista(av) {
   if (!av.length) { l.innerHTML = '<div class="card muted">Todavía no hay avisos.</div>'; return; }
   l.innerHTML = av.map(function (x) {
     return '<div class="card' + (x.retirado ? " ret" : "") + '">' +
-      '<div style="margin-bottom:6px"><span class="chip">' + (x.etiqueta ? esc(x.etiqueta) : x.general ? "Todas las comisiones" : x.docentes ? "Docentes" : "Comisión " + esc(x.com)) + "</span>" +
+      '<div style="margin-bottom:6px"><span class="chip">' + (x.general ? "Todas las comisiones" : x.docentes ? "Docentes" : "Comisión " + esc(x.com)) + "</span>" +
       '<span class="muted">' + esc(x.fecha) + (x.retirado ? " · retirado" : "") + "</span></div>" +
       (x.titulo ? '<div style="font-weight:600;margin-bottom:4px">' + esc(x.titulo) + "</div>" : "") +
       '<div style="white-space:pre-wrap">' + esc(x.texto) + "</div>" +
