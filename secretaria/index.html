@@ -328,8 +328,10 @@ function verClave(conActual) {
 function cerrarClave() { $("clave").classList.add("oculto"); if (D && COD) { $("pan").classList.remove("oculto"); est(""); } else { $("login").classList.remove("oculto"); } }
 $("olvide").onclick = function (e) {
   e.preventDefault();
+  var mail = prompt("Escribí tu mail de secretaría (el de tu cátedra).\nSi tenés el acceso maestro, dejalo vacío: el link va a la casilla de la cátedra.", "");
+  if (mail === null) { return; }
   est("Mandando el link...", "warn");
-  api("n_sec_olvide").then(function () { est("Listo: mandamos un link a la casilla de mail de la cátedra para elegir una clave nueva. Vence en 30 minutos (si no está en Recibidos, fijate en Spam).", "ok"); })
+  api("n_sec_olvide", { mail: mail.trim() }).then(function () { est("Listo: si ese mail es de secretaría, te mandamos un link para elegir una clave nueva (si lo dejaste vacío, fue a la casilla de la cátedra). Vence en 30 minutos; si no está en Recibidos, fijate en Spam.", "ok"); })
     .catch(function (er) { est(er.message, "err"); });
 };
 $("cambiar").onclick = function () { verClave(true); est(""); };
